@@ -1,0 +1,7 @@
+# Copy to application-local.yml and set your PostgreSQL password (gitignored)
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/contractoros
+    username: postgres
+    password: YOUR_POSTGRES_PASSWORD_HERE
