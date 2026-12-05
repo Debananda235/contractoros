@@ -7,7 +7,6 @@ import java.time.LocalDate;
 
 public class RecordAttendanceRequest {
 
-    @NotNull
     private Long projectId;
 
     @NotNull

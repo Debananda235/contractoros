@@ -2,10 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
+  Alert,
   Button,
   Card,
   Chip,
   Skeleton,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -23,23 +25,28 @@ const formatCurrency = (amount) =>
 export default function LabourersPage() {
   const navigate = useNavigate();
 
-  const { data: labourers, isLoading } = useQuery({
+  const { data: labourers = [], isLoading, isError } = useQuery({
     queryKey: ['labourers'],
     queryFn: () => labourApi.list().then((r) => r.data.data),
   });
 
   return (
     <Box>
-      <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between"
+        alignItems={{ xs: 'flex-start', sm: 'center' }} spacing={2} mb={3}>
         <Box>
           <Typography variant="h4">Labour</Typography>
           <Typography color="text.secondary">Manage workers, attendance, and payments</Typography>
         </Box>
-        <Button startIcon={<AddIcon />} variant="contained" onClick={() => navigate('/labourers/new')}>
-          Add Labourer
-        </Button>
-      </Box>
+        <Stack direction="row" spacing={1}>
+          <Button variant="contained" onClick={() => navigate('/daily-register')}>Daily register</Button>
+          <Button startIcon={<AddIcon />} variant="outlined" onClick={() => navigate('/labourers/new')}>
+            Add Labourer
+          </Button>
+        </Stack>
+      </Stack>
 
+      {isError && <Alert severity="error" sx={{ mb: 2 }}>Could not load labourers.</Alert>}
       <Card>
         <TableContainer>
           <Table>
@@ -64,7 +71,7 @@ export default function LabourersPage() {
               ) : labourers?.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
-                    <Typography color="text.secondary">No labourers yet</Typography>
+                    <Typography color="text.secondary">{isError ? 'Labourers unavailable' : 'No labourers yet'}</Typography>
                   </TableCell>
                 </TableRow>
               ) : (

@@ -5,6 +5,9 @@ import com.contractoros.modules.auth.entity.User;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 
 @Entity
 @Table(name = "labourers")
@@ -27,6 +30,24 @@ public class Labourer extends AuditableEntity {
 
     @Column(name = "wage_rate", nullable = false)
     private BigDecimal wageRate = BigDecimal.ZERO;
+
+    @ElementCollection
+    @CollectionTable(name = "labour_wage_rates", joinColumns = @JoinColumn(name = "labourer_id"))
+    @MapKeyColumn(name = "effective_date")
+    @Column(name = "daily_rate", nullable = false, precision = 12, scale = 2)
+    private Map<LocalDate, BigDecimal> wageHistory = new HashMap<>();
+
+    public void recordWageRate(LocalDate effectiveDate, BigDecimal rate) {
+        wageRate = rate;
+        wageHistory.put(effectiveDate, rate);
+    }
+
+    public BigDecimal rateOn(LocalDate date) {
+        return wageHistory.entrySet().stream()
+                .filter(entry -> !entry.getKey().isAfter(date))
+                .max(Map.Entry.comparingByKey())
+                .orElseThrow().getValue();
+    }
 
     private String notes;
 

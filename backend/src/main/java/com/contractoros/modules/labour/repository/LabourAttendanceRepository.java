@@ -14,26 +14,26 @@ public interface LabourAttendanceRepository extends JpaRepository<LabourAttendan
 
     List<LabourAttendance> findByLabourerIdOrderByAttendanceDateDesc(Long labourerId);
 
+    List<LabourAttendance> findByLabourerIdAndAttendanceDateLessThanEqual(Long labourerId, LocalDate asOf);
+
     List<LabourAttendance> findByLabourerIdAndAttendanceDateBetweenOrderByAttendanceDateDesc(
             Long labourerId, LocalDate from, LocalDate to);
 
     Optional<LabourAttendance> findByIdAndLabourerId(Long id, Long labourerId);
 
-    Optional<LabourAttendance> findByLabourerIdAndProjectIdAndAttendanceDate(
-            Long labourerId, Long projectId, LocalDate date);
+    List<LabourAttendance> findByLabourerIdAndAttendanceDate(Long labourerId, LocalDate date);
 
     @Query("""
             SELECT COALESCE(SUM(
                 CASE la.attendanceType
                     WHEN com.contractoros.modules.labour.entity.AttendanceType.FULL_DAY
-                        THEN l.wageRate * 1.0
+                        THEN la.dailyRate * 1.0
                     WHEN com.contractoros.modules.labour.entity.AttendanceType.HALF_DAY
-                        THEN l.wageRate * 0.5
+                        THEN la.dailyRate * 0.5
                     ELSE 0
                 END
             ), 0)
             FROM LabourAttendance la
-            JOIN la.labourer l
             WHERE la.project.id = :projectId
             """)
     BigDecimal sumEarningsByProjectId(@Param("projectId") Long projectId);

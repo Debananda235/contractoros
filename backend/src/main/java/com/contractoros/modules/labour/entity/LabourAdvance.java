@@ -31,6 +31,13 @@ public class LabourAdvance {
 
     private String notes;
 
+    @Column(name = "request_id", length = 36, updatable = false)
+    private String requestId;
+
+    public void setRequestId(String requestId) {
+        this.requestId = requestId;
+    }
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 

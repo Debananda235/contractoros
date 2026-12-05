@@ -15,5 +15,13 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     @Query("SELECT p FROM Project p WHERE p.owner.id = :ownerId AND p.status.id = :statusId ORDER BY p.createdAt DESC")
     List<Project> findByOwnerIdAndStatusId(@Param("ownerId") Long ownerId, @Param("statusId") Long statusId);
 
+    @Query("""
+            SELECT COUNT(a) > 0 FROM LabourAttendance a
+            WHERE a.project.id = :projectId
+              AND EXISTS (SELECT h.id FROM LabourHisab h
+                          WHERE h.labourer.id = a.labourer.id AND h.throughDate >= a.attendanceDate)
+            """)
+    boolean hasConfirmedAttendance(@Param("projectId") Long projectId);
+
     Optional<Project> findByIdAndOwnerId(Long id, Long ownerId);
 }

@@ -48,11 +48,21 @@ export const labourApi = {
   removeAssignment: (id, assignmentId) => api.delete(`/labourers/${id}/assignments/${assignmentId}`),
   attendance: (id) => api.get(`/labourers/${id}/attendance`),
   recordAttendance: (id, data) => api.post(`/labourers/${id}/attendance`, data),
+  deleteAttendance: (id, attendanceId) => api.delete('/labourers/' + id + '/attendance/' + attendanceId),
+  updateAttendance: (id, attendanceId, data) => api.put('/labourers/' + id + '/attendance/' + attendanceId, data),
   advances: (id) => api.get(`/labourers/${id}/advances`),
   recordAdvance: (id, data) => api.post(`/labourers/${id}/advances`, data),
+  deleteAdvance: (id, advanceId) => api.delete('/labourers/' + id + '/advances/' + advanceId),
+  updateAdvance: (id, advanceId, data) => api.put(`/labourers/${id}/advances/${advanceId}`, data),
   payments: (id) => api.get(`/labourers/${id}/payments`),
   recordPayment: (id, data) => api.post(`/labourers/${id}/payments`, data),
-  settlement: (id) => api.get(`/labourers/${id}/settlement`),
+  hisabs: (id) => api.get('/labourers/' + id + '/hisabs'),
+  previewHisab: (id, through) => api.get('/labourers/' + id + '/hisabs/preview', { params: { through } }),
+  confirmHisab: (id, data) => api.post('/labourers/' + id + '/hisabs', data),
+  hisabCorrections: (id) => api.get('/labourers/' + id + '/hisab-corrections'),
+  recordHisabCorrection: (id, data) => api.post('/labourers/' + id + '/hisab-corrections', data),
+  deleteHisabCorrection: (id, correctionId) => api.delete('/labourers/' + id + '/hisab-corrections/' + correctionId),
+  settlement: (id, asOf) => api.get(`/labourers/${id}/settlement`, { params: { asOf } }),
 };
 
 export const quotationApi = {

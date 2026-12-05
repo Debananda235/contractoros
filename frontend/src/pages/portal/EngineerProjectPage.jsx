@@ -1,3 +1,4 @@
+import ProjectFile from '../../components/ProjectFile';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -128,7 +129,7 @@ export default function EngineerProjectPage() {
                       <TableCell>{d.docType}</TableCell>
                       <TableCell>
                         {d.filePath && (
-                          <Button size="small" href={`/api/files/${d.filePath}`} target="_blank">View</Button>
+                          <ProjectFile path={d.filePath} name={d.fileName} />
                         )}
                       </TableCell>
                     </TableRow>

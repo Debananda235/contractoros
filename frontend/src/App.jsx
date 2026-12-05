@@ -10,6 +10,7 @@ import ProjectFormPage from './pages/projects/ProjectFormPage';
 import PersonsPage from './pages/participants/PersonsPage';
 import PersonFormPage from './pages/participants/PersonFormPage';
 import LabourersPage from './pages/labour/LabourersPage';
+import DailyRegisterPage from './pages/labour/DailyRegisterPage';
 import LabourerFormPage from './pages/labour/LabourerFormPage';
 import LabourerDetailPage from './pages/labour/LabourerDetailPage';
 import ReportsPage from './pages/reports/ReportsPage';
@@ -23,7 +24,9 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/register" element={import.meta.env.VITE_REGISTRATION_ENABLED === 'false'
+        ? <Navigate to="/login" replace />
+        : <RegisterPage />} />
 
       <Route element={<ContractorRoute />}>
         <Route path="/" element={<DashboardPage />} />
@@ -35,6 +38,7 @@ export default function App() {
         <Route path="/persons/new" element={<PersonFormPage />} />
         <Route path="/persons/:id/edit" element={<PersonFormPage />} />
         <Route path="/labourers" element={<LabourersPage />} />
+        <Route path="/daily-register" element={<DailyRegisterPage />} />
         <Route path="/labourers/new" element={<LabourerFormPage />} />
         <Route path="/labourers/:id" element={<LabourerDetailPage />} />
         <Route path="/labourers/:id/edit" element={<LabourerFormPage />} />

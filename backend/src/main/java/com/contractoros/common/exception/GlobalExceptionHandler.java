@@ -1,5 +1,7 @@
 package com.contractoros.common.exception;
 
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -44,6 +46,17 @@ public class GlobalExceptionHandler {
         body.put("message", "Validation failed");
         body.put("errors", fieldErrors);
         return ResponseEntity.badRequest().body(body);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        if (ex.getCause() instanceof InvalidFormatException invalid && invalid.getTargetType().isEnum()
+                && !invalid.getPath().isEmpty()) {
+            String field = invalid.getPath().get(invalid.getPath().size() - 1).getFieldName();
+            String allowed = java.util.Arrays.toString(invalid.getTargetType().getEnumConstants());
+            return buildResponse(HttpStatus.BAD_REQUEST, "Invalid " + field + ". Allowed values: " + allowed);
+        }
+        return buildResponse(HttpStatus.BAD_REQUEST, "Invalid request body");
     }
 
     @ExceptionHandler(Exception.class)

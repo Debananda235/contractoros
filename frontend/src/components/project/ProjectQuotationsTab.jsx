@@ -1,3 +1,4 @@
+import ProjectFile from '../ProjectFile';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -101,7 +102,7 @@ export default function ProjectQuotationsTab({ projectId }) {
                     </Select>
                   </FormControl>
                   {q.filePath && (
-                    <Button size="small" href={`/api/files/${q.filePath}`} target="_blank">View</Button>
+                    <ProjectFile path={q.filePath} name={q.fileName} />
                   )}
                   <Button size="small" onClick={() => reviseMutation.mutate(q.id)}>Revise</Button>
                 </TableCell>

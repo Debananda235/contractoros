@@ -1,0 +1,40 @@
+name: ContractorOS Backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '27 21 * * *'
+
+permissions:
+  contents: read
+
+concurrency: contractoros-backup
+
+jobs:
+  backup:
+    if: vars.CONTRACTOROS_BACKUPS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install age
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y age
+      - name: Encrypt and upload database and files
+        run: bash scripts/backup-cloud.sh
+        env:
+          PGHOST: ${{ vars.BACKUP_PGHOST }}
+          PGDATABASE: ${{ vars.BACKUP_PGDATABASE }}
+          PGUSER: ${{ secrets.BACKUP_PGUSER }}
+          PGPASSWORD: ${{ secrets.BACKUP_PGPASSWORD }}
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_READ_KEY: ${{ secrets.BACKUP_R2_READ_KEY }}
+          R2_READ_SECRET: ${{ secrets.BACKUP_R2_READ_SECRET }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+          BACKUP_S3_ENDPOINT: ${{ vars.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_BUCKET: ${{ vars.BACKUP_S3_BUCKET }}
+          BACKUP_S3_REGION: ${{ vars.BACKUP_S3_REGION }}
+          BACKUP_S3_KEY: ${{ secrets.BACKUP_S3_KEY }}
+          BACKUP_S3_SECRET: ${{ secrets.BACKUP_S3_SECRET }}

@@ -5,6 +5,7 @@ import com.contractoros.modules.project.entity.Project;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
 
 @Entity
 @Table(
@@ -21,8 +22,8 @@ public class LabourAttendance extends AuditableEntity {
     @JoinColumn(name = "labourer_id", nullable = false)
     private Labourer labourer;
 
-    @ManyToOne(fetch = FetchType.EAGER, optional = false)
-    @JoinColumn(name = "project_id", nullable = false)
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "project_id")
     private Project project;
 
     @Column(name = "attendance_date", nullable = false)
@@ -31,6 +32,17 @@ public class LabourAttendance extends AuditableEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "attendance_type", nullable = false, length = 20)
     private AttendanceType attendanceType;
+
+    @Column(name = "daily_rate", nullable = false, precision = 12, scale = 2)
+    private BigDecimal dailyRate;
+
+    public BigDecimal getDailyRate() {
+        return dailyRate;
+    }
+
+    public void setDailyRate(BigDecimal dailyRate) {
+        this.dailyRate = dailyRate;
+    }
 
     private String notes;
 

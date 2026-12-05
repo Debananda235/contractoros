@@ -98,12 +98,14 @@ export default function LoginPage() {
             </Button>
           </Box>
 
-          <Typography variant="body2" textAlign="center" mt={3}>
-            Don&apos;t have an account?{' '}
-            <Link component={RouterLink} to="/register">
-              Register
-            </Link>
-          </Typography>
+            {import.meta.env.VITE_REGISTRATION_ENABLED !== 'false' && (
+              <Typography variant="body2" textAlign="center" mt={3}>
+                Don&apos;t have an account?{' '}
+                <Link component={RouterLink} to="/register">
+                  Register
+                </Link>
+              </Typography>
+            )}
         </CardContent>
       </Card>
     </Box>

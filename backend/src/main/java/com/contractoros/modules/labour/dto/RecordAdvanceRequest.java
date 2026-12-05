@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 public class RecordAdvanceRequest {
 
@@ -17,6 +18,15 @@ public class RecordAdvanceRequest {
 
     private Long projectId;
     private String notes;
+    private UUID requestId;
+
+    public UUID getRequestId() {
+        return requestId;
+    }
+
+    public void setRequestId(UUID requestId) {
+        this.requestId = requestId;
+    }
 
     public BigDecimal getAmount() {
         return amount;

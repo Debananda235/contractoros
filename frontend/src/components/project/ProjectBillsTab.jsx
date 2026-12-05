@@ -1,3 +1,4 @@
+import ProjectFile from '../ProjectFile';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -85,7 +86,7 @@ export default function ProjectBillsTab({ projectId }) {
                 <TableCell><Chip label={b.category} size="small" /></TableCell>
                 <TableCell align="right">{fmt(b.amount)}</TableCell>
                 <TableCell>
-                  {b.filePath ? <Button size="small" href={`/api/files/${b.filePath}`} target="_blank">View</Button> : '—'}
+                  {b.filePath ? <ProjectFile path={b.filePath} name={b.fileName} /> : '—'}
                 </TableCell>
               </TableRow>
             ))}

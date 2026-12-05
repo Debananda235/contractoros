@@ -27,12 +27,14 @@ import EngineeringIcon from '@mui/icons-material/Engineering';
 import LogoutIcon from '@mui/icons-material/Logout';
 import ConstructionIcon from '@mui/icons-material/Construction';
 import AssessmentIcon from '@mui/icons-material/Assessment';
+import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
 import { useAuth } from '../../contexts/AuthContext';
 
-const DRAWER_WIDTH = 260;
+const DRAWER_WIDTH = 232;
 
 const navItems = [
   { label: 'Dashboard', path: '/', icon: <DashboardIcon /> },
+  { label: 'Daily register', path: '/daily-register', icon: <FactCheckOutlined /> },
   { label: 'Projects', path: '/projects', icon: <FolderIcon /> },
   { label: 'Contacts', path: '/persons', icon: <PeopleIcon /> },
   { label: 'Labour', path: '/labourers', icon: <EngineeringIcon /> },
@@ -50,19 +52,13 @@ export default function AppLayout({ children }) {
 
   const drawer = (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ p: 2.5, display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <ConstructionIcon color="secondary" sx={{ fontSize: 32 }} />
-        <Box>
-          <Typography variant="h6" color="primary" lineHeight={1.2}>
-            Contractor OS
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            Phase 7
-          </Typography>
+      <Box sx={{ px: 2, py: 3, display: 'flex', alignItems: 'center', gap: 1.25 }}>
+        <Box sx={{ bgcolor: '#d9f0e5', color: '#173a32', borderRadius: 2, p: 1, display: 'flex' }}>
+          <ConstructionIcon fontSize="small" />
         </Box>
+        <Typography variant="h6" lineHeight={1.2}>Contractor OS</Typography>
       </Box>
-      <Divider />
-      <List sx={{ flex: 1, px: 1, pt: 1 }}>
+      <List sx={{ flex: 1, px: 1.5, pt: 1 }}>
         {navItems.map((item) => (
           <ListItem key={item.path} disablePadding sx={{ mb: 0.5 }}>
             <ListItemButton
@@ -71,9 +67,13 @@ export default function AppLayout({ children }) {
                 navigate(item.path);
                 setMobileOpen(false);
               }}
-              sx={{ borderRadius: 2 }}
+              sx={{
+                borderRadius: 2, color: '#d4e4de',
+                '&:hover': { bgcolor: '#25453d' },
+                '&.Mui-selected, &.Mui-selected:hover': { bgcolor: '#d9f0e5', color: '#173a32' },
+              }}
             >
-              <ListItemIcon sx={{ minWidth: 40 }}>{item.icon}</ListItemIcon>
+              <ListItemIcon sx={{ minWidth: 36, color: 'inherit' }}>{item.icon}</ListItemIcon>
               <ListItemText primary={item.label} />
             </ListItemButton>
           </ListItem>
@@ -97,14 +97,14 @@ export default function AppLayout({ children }) {
       >
         <Toolbar>
           {isMobile && (
-            <IconButton edge="start" onClick={() => setMobileOpen(true)} sx={{ mr: 1 }}>
+            <IconButton aria-label="Open navigation" edge="start" onClick={() => setMobileOpen(true)} sx={{ mr: 1 }}>
               <MenuIcon />
             </IconButton>
           )}
           <Typography variant="h6" color="text.primary" sx={{ flex: 1 }}>
             {navItems.find((i) => location.pathname === i.path || location.pathname.startsWith(i.path + '/'))?.label || 'Contractor OS'}
           </Typography>
-          <IconButton onClick={(e) => setAnchorEl(e.currentTarget)}>
+          <IconButton aria-label="Account menu" onClick={(e) => setAnchorEl(e.currentTarget)}>
             <Avatar sx={{ width: 36, height: 36, bgcolor: 'primary.main', fontSize: 14 }}>
               {user?.firstName?.[0]}
               {user?.lastName?.[0]}
@@ -143,7 +143,7 @@ export default function AppLayout({ children }) {
           ModalProps={{ keepMounted: true }}
           sx={{
             display: { xs: 'block', md: 'none' },
-            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: DRAWER_WIDTH },
+            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: DRAWER_WIDTH, bgcolor: '#17342e', color: '#fff' },
           }}
         >
           {drawer}
@@ -152,7 +152,7 @@ export default function AppLayout({ children }) {
           variant="permanent"
           sx={{
             display: { xs: 'none', md: 'block' },
-            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: DRAWER_WIDTH, borderRight: '1px solid', borderColor: 'divider' },
+            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: DRAWER_WIDTH, bgcolor: '#17342e', color: '#fff', border: 0 },
           }}
           open
         >
@@ -164,8 +164,9 @@ export default function AppLayout({ children }) {
         component="main"
         sx={{
           flexGrow: 1,
-          p: 3,
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
+          p: { xs: 2, sm: 3, lg: 4 },
+          width: { xs: '100%', md: `calc(100% - ${DRAWER_WIDTH}px)` },
+          minWidth: 0,
           mt: 8,
         }}
       >

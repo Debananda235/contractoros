@@ -22,6 +22,7 @@ import AssessmentIcon from '@mui/icons-material/Assessment';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
 import EngineeringIcon from '@mui/icons-material/Engineering';
+import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
 import { dashboardApi, projectApi } from '../../api';
 import { useAuth } from '../../contexts/AuthContext';
 import fmt from '../../utils/currency';
@@ -79,14 +80,16 @@ export default function DashboardPage() {
 
   return (
     <Box maxWidth={1400} mx="auto">
-      <Box mb={4}>
-        <Typography variant="h4" fontWeight={700} gutterBottom>
-          Welcome back, {user?.firstName}
-        </Typography>
-        <Typography variant="body1" color="text.secondary">
-          Overview of your sites, finances, and recent activity
-        </Typography>
-      </Box>
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between"
+        alignItems={{ xs: 'flex-start', sm: 'center' }} spacing={2} mb={4}>
+        <Box>
+          <Typography variant="h4" fontWeight={700} gutterBottom>Welcome back, {user?.firstName}</Typography>
+          <Typography color="text.secondary">Overview of your sites, finances, and recent activity</Typography>
+        </Box>
+        <Button variant="contained" startIcon={<FactCheckOutlined />} onClick={() => navigate('/daily-register')}>
+          Open daily register
+        </Button>
+      </Stack>
 
       <Grid container spacing={3} mb={5}>
         <Grid item xs={12} sm={6} lg={3}>

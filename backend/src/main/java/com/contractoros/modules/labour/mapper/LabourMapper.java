@@ -58,11 +58,12 @@ public class LabourMapper {
     }
 
     public AttendanceResponse toAttendanceResponse(LabourAttendance attendance) {
-        BigDecimal earned = calculateEarned(attendance.getLabourer().getWageRate(), attendance.getAttendanceType());
+        BigDecimal earned = calculateEarned(attendance.getDailyRate(), attendance.getAttendanceType());
+        var project = attendance.getProject();
         return new AttendanceResponse(
                 attendance.getId(),
-                attendance.getProject().getId(),
-                attendance.getProject().getName(),
+                project == null ? null : project.getId(),
+                project == null ? null : project.getName(),
                 attendance.getAttendanceDate(),
                 attendance.getAttendanceType(),
                 earned,

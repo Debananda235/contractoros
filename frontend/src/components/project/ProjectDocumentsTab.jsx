@@ -1,3 +1,4 @@
+import ProjectFile from '../ProjectFile';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -85,10 +86,9 @@ export default function ProjectDocumentsTab({ projectId }) {
                 <TableCell>
                   {d.filePath ? (
                     d.docType === 'PHOTO' ? (
-                      <Box component="img" src={`/api/files/${d.filePath}`} alt={d.title}
-                        sx={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 1 }} />
+                      <ProjectFile path={d.filePath} name={d.title || d.fileName} thumbnail />
                     ) : (
-                      <Button size="small" href={`/api/files/${d.filePath}`} target="_blank">View</Button>
+                      <ProjectFile path={d.filePath} name={d.fileName} />
                     )
                   ) : '—'}
                 </TableCell>

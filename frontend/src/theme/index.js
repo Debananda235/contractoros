@@ -4,26 +4,28 @@ const theme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      main: '#1e3a5f',
-      light: '#2d5a8e',
-      dark: '#0f2744',
+      main: '#216451',
+      light: '#478371',
+      dark: '#174638',
     },
     secondary: {
-      main: '#e67e22',
+      main: '#9b561b',
     },
     background: {
-      default: '#f4f6f9',
+      default: '#f3f6f4',
       paper: '#ffffff',
     },
+    text: { primary: '#192e28', secondary: '#536760' },
+    divider: '#dce6e1',
   },
   typography: {
     fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
-    h4: { fontWeight: 700 },
+    h4: { fontWeight: 750, letterSpacing: '-0.035em', fontSize: 'clamp(1.65rem, 4vw, 2.125rem)' },
     h5: { fontWeight: 600 },
     h6: { fontWeight: 600 },
   },
   shape: {
-    borderRadius: 10,
+    borderRadius: 12,
   },
   components: {
     MuiButton: {
@@ -32,13 +34,20 @@ const theme = createTheme({
           textTransform: 'none',
           fontWeight: 600,
         },
+        contained: { boxShadow: 'none', '&:hover': { boxShadow: 'none' } },
       },
     },
     MuiCard: {
       styleOverrides: {
         root: {
-          boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
+          border: '1px solid #dce6e1',
+          boxShadow: '0 2px 6px rgba(25,46,40,0.04)',
         },
+      },
+    },
+    MuiTableCell: {
+      styleOverrides: {
+        head: { backgroundColor: '#edf3ef', fontWeight: 700, color: '#385149' },
       },
     },
   },

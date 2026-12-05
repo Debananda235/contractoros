@@ -2,6 +2,7 @@ package com.contractoros.modules.labour.dto;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 
 public record SettlementResponse(
         Long labourerId,
@@ -14,6 +15,9 @@ public record SettlementResponse(
         int totalFullDays,
         int totalHalfDays,
         int totalAbsentDays,
-        Instant calculatedAt
+        int totalPaidDays,
+        Instant calculatedAt,
+        LocalDate asOf,
+        BigDecimal totalCorrections
 ) {
 }

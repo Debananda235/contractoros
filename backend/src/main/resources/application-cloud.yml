@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    url: ${DATABASE_JDBC_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      minimum-idle: 0
+      maximum-pool-size: 5
+      idle-timeout: 60000
+
+server:
+  port: ${PORT:10000}
+  error:
+    include-message: never
+
+app:
+  auth:
+    registration-enabled: ${REGISTRATION_ENABLED:false}
+  cors:
+    allowed-origins: ${FRONTEND_ORIGIN}
+  jwt:
+    secret: ${JWT_SECRET}
+  upload:
+    provider: r2
+    r2:
+      endpoint: ${R2_ENDPOINT}
+      bucket: ${R2_BUCKET}
+      access-key-id: ${R2_ACCESS_KEY_ID}
+      secret-access-key: ${R2_SECRET_ACCESS_KEY}

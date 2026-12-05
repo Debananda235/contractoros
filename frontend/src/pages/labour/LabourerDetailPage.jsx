@@ -35,13 +35,15 @@ import EditIcon from '@mui/icons-material/Edit';
 import CalculateIcon from '@mui/icons-material/Calculate';
 import { labourApi, projectApi } from '../../api';
 import PortalAccessCard from '../../components/portal/PortalAccessCard';
+import HisabDialog from './HisabDialog';
 
 const formatCurrency = (amount) =>
-  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount ?? 0);
+  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(amount ?? 0);
 
 const ATTENDANCE_TYPES = [
   { value: 'FULL_DAY', label: 'Full Day' },
   { value: 'HALF_DAY', label: 'Half Day' },
+  { value: 'PAID_DAY', label: 'Paid Day Off' },
   { value: 'ABSENT', label: 'Absent' },
 ];
 
@@ -61,9 +63,14 @@ export default function LabourerDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState(0);
-  const [settlement, setSettlement] = useState(null);
+  const [settlementDate, setSettlementDate] = useState('');
   const [settlementOpen, setSettlementOpen] = useState(false);
+  const [hisabOpen, setHisabOpen] = useState(false);
+  const [attendanceId, setAttendanceId] = useState(null);
+  const [attendanceDeleteError, setAttendanceDeleteError] = useState('');
   const [attendanceOpen, setAttendanceOpen] = useState(false);
+  const [advanceId, setAdvanceId] = useState(null);
+  const [advanceDeleteError, setAdvanceDeleteError] = useState('');
   const [advanceOpen, setAdvanceOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
@@ -79,6 +86,8 @@ export default function LabourerDetailPage() {
     queryKey: ['labourer', id],
     queryFn: () => labourApi.get(id).then((r) => r.data.data),
   });
+
+  const requiresSite = attendanceForm.attendanceType === 'FULL_DAY' || attendanceForm.attendanceType === 'HALF_DAY';
 
   const { data: attendance } = useQuery({
     queryKey: ['labourer-attendance', id],
@@ -108,16 +117,83 @@ export default function LabourerDetailPage() {
     queryClient.invalidateQueries({ queryKey: ['labourer-payments', id] });
   };
 
+  const openAttendance = (record) => {
+    setAttendanceId(record?.id ?? null);
+    setAttendanceForm({
+      projectId: record?.projectId ?? '',
+      attendanceDate: record?.attendanceDate ?? today,
+      attendanceType: record?.attendanceType ?? 'FULL_DAY',
+      notes: record?.notes ?? '',
+    });
+    setError('');
+    setAttendanceOpen(true);
+  };
+
+  const refreshAttendanceBalances = () => {
+    invalidateAll();
+    for (const key of ['financial-summary', 'report-profitability', 'report-labour-balances', 'dashboard-summary',
+      'labour-portal-attendance', 'labour-portal-settlement', 'labour-portal-dashboard']) {
+      queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  };
+
+  const deleteAttendanceMutation = useMutation({
+    mutationFn: (recordId) => labourApi.deleteAttendance(id, recordId),
+    onMutate: () => setAttendanceDeleteError(''),
+    onSuccess: refreshAttendanceBalances,
+    onError: (err) => setAttendanceDeleteError(err.response?.data?.message || 'Failed to delete attendance'),
+  });
+
   const attendanceMutation = useMutation({
-    mutationFn: (data) => labourApi.recordAttendance(id, data),
-    onSuccess: () => { invalidateAll(); setAttendanceOpen(false); setError(''); },
-    onError: (err) => setError(err.response?.data?.message || 'Failed to record attendance'),
+    mutationFn: (data) => attendanceId === null
+      ? labourApi.recordAttendance(id, data)
+      : labourApi.updateAttendance(id, attendanceId, data),
+    onSuccess: () => {
+      refreshAttendanceBalances();
+      setAttendanceOpen(false);
+      setError('');
+    },
+    onError: (err) => setError(err.response?.data?.message || 'Failed to save attendance'),
+  });
+
+  const openAdvance = (advance) => {
+    setAdvanceId(advance?.id ?? null);
+    setAdvanceForm({
+      amount: advance?.amount ?? '',
+      advanceDate: advance?.advanceDate ?? today,
+      projectId: advance?.projectId ?? '',
+      notes: advance?.notes ?? '',
+    });
+    setError('');
+    setAdvanceOpen(true);
+  };
+
+  const refreshAdvanceBalances = () => {
+    invalidateAll();
+    queryClient.invalidateQueries({ queryKey: ['report-labour-balances'] });
+    queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+    queryClient.invalidateQueries({ queryKey: ['labour-portal-advances'] });
+    queryClient.invalidateQueries({ queryKey: ['labour-portal-settlement'] });
+    queryClient.invalidateQueries({ queryKey: ['labour-portal-dashboard'] });
+  };
+
+  const deleteAdvanceMutation = useMutation({
+    mutationFn: (idToDelete) => labourApi.deleteAdvance(id, idToDelete),
+    onMutate: () => setAdvanceDeleteError(''),
+    onSuccess: refreshAdvanceBalances,
+    onError: (err) => setAdvanceDeleteError(err.response?.data?.message || 'Failed to delete advance'),
   });
 
   const advanceMutation = useMutation({
-    mutationFn: (data) => labourApi.recordAdvance(id, data),
-    onSuccess: () => { invalidateAll(); setAdvanceOpen(false); setError(''); },
-    onError: (err) => setError(err.response?.data?.message || 'Failed to record advance'),
+    mutationFn: (data) => advanceId === null
+      ? labourApi.recordAdvance(id, data)
+      : labourApi.updateAdvance(id, advanceId, data),
+    onSuccess: () => {
+      refreshAdvanceBalances();
+      setAdvanceOpen(false);
+      setError('');
+    },
+    onError: (err) => setError(err.response?.data?.message || 'Failed to save advance'),
   });
 
   const paymentMutation = useMutation({
@@ -132,10 +208,21 @@ export default function LabourerDetailPage() {
     onError: (err) => setError(err.response?.data?.message || 'Failed to assign'),
   });
 
-  const handleSettlement = async () => {
-    const res = await labourApi.settlement(id);
-    setSettlement(res.data.data);
+  const settlementMutation = useMutation({
+    mutationFn: async (asOf) => {
+      const { data } = await labourApi.settlement(id, asOf || undefined);
+      if (asOf && data.data.asOf !== asOf) {
+        throw new Error('The backend did not apply the settlement date. Restart the updated backend and try again.');
+      }
+      return data.data;
+    },
+  });
+  const settlement = settlementMutation.data;
+
+  const handleSettlement = () => {
+    setSettlementDate('');
     setSettlementOpen(true);
+    settlementMutation.mutate('');
   };
 
   if (isLoading) return <Skeleton variant="rounded" height={400} />;
@@ -151,7 +238,10 @@ export default function LabourerDetailPage() {
           <Typography color="text.secondary">{labourer.phone || 'No phone'} · Daily wage: {formatCurrency(labourer.wageRate)}</Typography>
         </Box>
         <Box display="flex" gap={1} flexWrap="wrap">
-          <Button startIcon={<CalculateIcon />} variant="contained" color="secondary" onClick={handleSettlement}>
+          <Button startIcon={<CalculateIcon />} variant="contained" color="secondary" onClick={() => setHisabOpen(true)}>
+            Hisab
+          </Button>
+          <Button variant="outlined" color="secondary" onClick={handleSettlement}>
             Calculate Final Settlement
           </Button>
           <Button startIcon={<EditIcon />} variant="outlined" onClick={() => navigate(`/labourers/${id}/edit`)}>Edit</Button>
@@ -196,8 +286,8 @@ export default function LabourerDetailPage() {
 
       <Box display="flex" gap={1} mb={2} flexWrap="wrap">
         <Button variant="outlined" size="small" onClick={() => setAssignOpen(true)}>Assign Site</Button>
-        <Button variant="outlined" size="small" onClick={() => setAttendanceOpen(true)}>Mark Attendance</Button>
-        <Button variant="outlined" size="small" onClick={() => setAdvanceOpen(true)}>Record Advance</Button>
+        <Button variant="outlined" size="small" onClick={() => openAttendance()}>Mark Attendance</Button>
+        <Button variant="outlined" size="small" onClick={() => openAdvance()}>Record Advance</Button>
         <Button variant="outlined" size="small" onClick={() => setPaymentOpen(true)}>Record Payment</Button>
       </Box>
 
@@ -209,6 +299,7 @@ export default function LabourerDetailPage() {
         </Tabs>
 
         <TabPanel value={tab} index={0}>
+          {attendanceDeleteError && <Alert severity="error">{attendanceDeleteError}</Alert>}
           <TableContainer>
             <Table size="small">
               <TableHead>
@@ -217,17 +308,27 @@ export default function LabourerDetailPage() {
                   <TableCell>Site</TableCell>
                   <TableCell>Type</TableCell>
                   <TableCell align="right">Earned</TableCell>
+                  <TableCell align="right">Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {attendance?.length === 0 ? (
-                  <TableRow><TableCell colSpan={4} align="center">No attendance records</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} align="center">No attendance records</TableCell></TableRow>
                 ) : attendance?.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell>{r.attendanceDate}</TableCell>
-                    <TableCell>{r.projectName}</TableCell>
-                    <TableCell><Chip label={r.attendanceType.replace('_', ' ')} size="small" /></TableCell>
+                    <TableCell>{r.projectName || '—'}</TableCell>
+                    <TableCell><Chip label={ATTENDANCE_TYPES.find((type) => type.value === r.attendanceType)?.label ?? r.attendanceType} size="small" /></TableCell>
                     <TableCell align="right">{formatCurrency(r.earnedAmount)}</TableCell>
+                    <TableCell align="right">
+                      <Button size="small" disabled={deleteAttendanceMutation.isPending} onClick={() => openAttendance(r)}>Edit</Button>
+                      <Button size="small" color="error" disabled={deleteAttendanceMutation.isPending} onClick={() => {
+                        const site = r.projectName ? ' at ' + r.projectName : '';
+                        if (window.confirm('Delete ' + (ATTENDANCE_TYPES.find((type) => type.value === r.attendanceType)?.label ?? r.attendanceType).toLowerCase() + ' attendance for ' + r.attendanceDate + site + '?')) {
+                          deleteAttendanceMutation.mutate(r.id);
+                        }
+                      }}>Delete</Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -236,6 +337,7 @@ export default function LabourerDetailPage() {
         </TabPanel>
 
         <TabPanel value={tab} index={1}>
+          {advanceDeleteError && <Alert severity="error">{advanceDeleteError}</Alert>}
           <TableContainer>
             <Table size="small">
               <TableHead>
@@ -244,17 +346,26 @@ export default function LabourerDetailPage() {
                   <TableCell>Amount</TableCell>
                   <TableCell>Site</TableCell>
                   <TableCell>Notes</TableCell>
+                  <TableCell align="right">Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {advances?.length === 0 ? (
-                  <TableRow><TableCell colSpan={4} align="center">No advances recorded</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} align="center">No advances recorded</TableCell></TableRow>
                 ) : advances?.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell>{r.advanceDate}</TableCell>
                     <TableCell>{formatCurrency(r.amount)}</TableCell>
                     <TableCell>{r.projectName || '—'}</TableCell>
                     <TableCell>{r.notes || '—'}</TableCell>
+                    <TableCell align="right">
+                      <Button size="small" disabled={deleteAdvanceMutation.isPending} onClick={() => openAdvance(r)}>Edit</Button>
+                      <Button size="small" color="error" disabled={deleteAdvanceMutation.isPending} onClick={() => {
+                        if (window.confirm('Delete the ' + formatCurrency(r.amount) + ' advance from ' + r.advanceDate + '?')) {
+                          deleteAdvanceMutation.mutate(r.id);
+                        }
+                      }}>Delete</Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -290,18 +401,44 @@ export default function LabourerDetailPage() {
         </TabPanel>
       </Card>
 
+      {hisabOpen && (
+        <HisabDialog labourerId={id} labourerName={labourer.name} paymentMethods={PAYMENT_METHODS}
+          onClose={() => setHisabOpen(false)} />
+      )}
+
       {/* Settlement Dialog */}
       <Dialog open={settlementOpen} onClose={() => setSettlementOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle>Settlement Summary</DialogTitle>
         <DialogContent>
+          <TextField
+            fullWidth type="date" label="Calculate through" margin="normal" value={settlementDate}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: '0001-01-01', max: '9999-12-31' } }}
+            helperText="Includes the selected date. Leave blank to include all records."
+            disabled={settlementMutation.isPending}
+            onChange={(event) => {
+              setSettlementDate(event.target.value);
+              settlementMutation.reset();
+            }}
+          />
+          {settlementMutation.isError && (
+            <Alert severity="error" sx={{ my: 2 }}>
+              {settlementMutation.error.response?.data?.message || settlementMutation.error.message || 'Could not calculate settlement.'}
+            </Alert>
+          )}
           {settlement && (
             <Box>
               <Typography variant="h6" gutterBottom>{settlement.labourerName}</Typography>
+              <Typography color="text.secondary">
+                {settlement.asOf
+                  ? `Through ${new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(new Date(`${settlement.asOf}T00:00:00`))}`
+                  : 'All records'}
+              </Typography>
               <Divider sx={{ my: 2 }} />
               <Grid container spacing={2}>
-                <Grid item xs={6}><Typography color="text.secondary">Daily Wage</Typography><Typography>{formatCurrency(settlement.wageRate)}</Typography></Grid>
+                <Grid item xs={6}><Typography color="text.secondary">{settlement.asOf ? 'Daily Wage on Selected Date' : 'Current Daily Wage'}</Typography><Typography>{formatCurrency(settlement.wageRate)}</Typography></Grid>
                 <Grid item xs={6}><Typography color="text.secondary">Full Days</Typography><Typography>{settlement.totalFullDays}</Typography></Grid>
                 <Grid item xs={6}><Typography color="text.secondary">Half Days</Typography><Typography>{settlement.totalHalfDays}</Typography></Grid>
+                <Grid item xs={6}><Typography color="text.secondary">Paid Days Off</Typography><Typography>{settlement.totalPaidDays ?? 0}</Typography></Grid>
                 <Grid item xs={6}><Typography color="text.secondary">Absent Days</Typography><Typography>{settlement.totalAbsentDays}</Typography></Grid>
               </Grid>
               <Divider sx={{ my: 2 }} />
@@ -309,6 +446,12 @@ export default function LabourerDetailPage() {
                 <Typography>Total Attendance Earnings</Typography>
                 <Typography fontWeight={600}>{formatCurrency(settlement.totalAttendanceEarnings)}</Typography>
               </Box>
+              {settlement.totalCorrections > 0 && (
+                <Box display="flex" justifyContent="space-between" mb={1}>
+                  <Typography>Previous Hisab Corrections</Typography>
+                  <Typography fontWeight={600}>{formatCurrency(settlement.totalCorrections)}</Typography>
+                </Box>
+              )}
               <Box display="flex" justifyContent="space-between" mb={1}>
                 <Typography>Total Advances Taken</Typography>
                 <Typography fontWeight={600} color="warning.main">− {formatCurrency(settlement.totalAdvances)}</Typography>
@@ -329,20 +472,18 @@ export default function LabourerDetailPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setSettlementOpen(false)}>Close</Button>
+          <Button variant="contained" disabled={settlementMutation.isPending}
+            onClick={() => settlementMutation.mutate(settlementDate)}>
+            {settlementMutation.isPending ? 'Calculating…' : 'Calculate'}
+          </Button>
         </DialogActions>
       </Dialog>
 
       {/* Attendance Dialog */}
       <Dialog open={attendanceOpen} onClose={() => setAttendanceOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Mark Attendance</DialogTitle>
+        <DialogTitle>{attendanceId === null ? 'Mark Attendance' : 'Edit Attendance'}</DialogTitle>
         <DialogContent>
           {error && <Alert severity="error" sx={{ mb: 2, mt: 1 }}>{error}</Alert>}
-          <FormControl fullWidth margin="normal" required>
-            <InputLabel>Site</InputLabel>
-            <Select value={attendanceForm.projectId} label="Site" onChange={(e) => setAttendanceForm((p) => ({ ...p, projectId: e.target.value }))}>
-              {projects?.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}
-            </Select>
-          </FormControl>
           <TextField fullWidth type="date" label="Date" margin="normal" value={attendanceForm.attendanceDate}
             onChange={(e) => setAttendanceForm((p) => ({ ...p, attendanceDate: e.target.value }))} InputLabelProps={{ shrink: true }} />
           <FormControl fullWidth margin="normal" required>
@@ -351,23 +492,31 @@ export default function LabourerDetailPage() {
               {ATTENDANCE_TYPES.map((t) => <MenuItem key={t.value} value={t.value}>{t.label}</MenuItem>)}
             </Select>
           </FormControl>
+          {requiresSite && (
+            <FormControl fullWidth margin="normal" required>
+              <InputLabel>Site</InputLabel>
+              <Select value={attendanceForm.projectId} label="Site" onChange={(e) => setAttendanceForm((p) => ({ ...p, projectId: e.target.value }))}>
+                {projects?.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}
+              </Select>
+            </FormControl>
+          )}
           <TextField fullWidth label="Notes" margin="normal" value={attendanceForm.notes}
             onChange={(e) => setAttendanceForm((p) => ({ ...p, notes: e.target.value }))} />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setAttendanceOpen(false)}>Cancel</Button>
           <Button variant="contained" onClick={() => attendanceMutation.mutate({
-            projectId: Number(attendanceForm.projectId),
+            projectId: requiresSite ? Number(attendanceForm.projectId) : null,
             attendanceDate: attendanceForm.attendanceDate,
             attendanceType: attendanceForm.attendanceType,
             notes: attendanceForm.notes || undefined,
-          })} disabled={!attendanceForm.projectId || attendanceMutation.isPending}>Save</Button>
+          })} disabled={!attendanceForm.attendanceDate || (requiresSite && !attendanceForm.projectId) || attendanceMutation.isPending}>Save</Button>
         </DialogActions>
       </Dialog>
 
       {/* Advance Dialog */}
       <Dialog open={advanceOpen} onClose={() => setAdvanceOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Record Advance</DialogTitle>
+        <DialogTitle>{advanceId === null ? 'Record Advance' : 'Edit Advance'}</DialogTitle>
         <DialogContent>
           {error && <Alert severity="error" sx={{ mb: 2, mt: 1 }}>{error}</Alert>}
           <TextField fullWidth type="number" label="Amount" margin="normal" required value={advanceForm.amount}
@@ -391,7 +540,7 @@ export default function LabourerDetailPage() {
             advanceDate: advanceForm.advanceDate,
             projectId: advanceForm.projectId ? Number(advanceForm.projectId) : undefined,
             notes: advanceForm.notes || undefined,
-          })} disabled={!advanceForm.amount || advanceMutation.isPending}>Save</Button>
+          })} disabled={Number(advanceForm.amount) <= 0 || !advanceForm.advanceDate || advanceMutation.isPending}>Save</Button>
         </DialogActions>
       </Dialog>
 

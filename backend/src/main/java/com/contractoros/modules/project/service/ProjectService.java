@@ -198,6 +198,9 @@ public class ProjectService {
 
         Project project = findOwnedProject(id);
 
+        if (projectRepository.hasConfirmedAttendance(id)) {
+            throw new ApiException("This project has attendance in a confirmed Hisab and cannot be deleted.", HttpStatus.CONFLICT);
+        }
         projectRepository.delete(project);
 
     }
