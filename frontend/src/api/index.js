@@ -137,6 +137,7 @@ export const dashboardApi = {
 export const reportApi = {
   projectProfitability: () => api.get('/reports/project-profitability'),
   labourBalances: () => api.get('/reports/labour-balances'),
+  siteAttendance: (month) => api.get('/reports/site-attendance', { params: { month } }),
 };
 
 export const portalAccessApi = {

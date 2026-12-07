@@ -1,10 +1,73 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Box, Card, CardContent, Grid, Skeleton, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, Typography,
+  Alert, Box, Button, Card, Skeleton, Stack, Table, TableBody, TableCell,
+  TableContainer, TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import { reportApi } from '../../api';
+import { useAuth } from '../../contexts/AuthContext';
 import fmt from '../../utils/currency';
+
+function currentMonth() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function SiteAttendanceReport() {
+  const { user } = useAuth();
+  const [month, setMonth] = useState(currentMonth);
+  const validMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ['report-site-attendance', user.id, month],
+    queryFn: () => reportApi.siteAttendance(month).then((r) => r.data.data),
+    enabled: validMonth,
+  });
+
+  return (
+    <Box component="section" aria-labelledby="site-attendance-heading" sx={{ mb: 4 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }}
+        justifyContent="space-between" spacing={2} sx={{ mb: 2 }}>
+        <Box>
+          <Typography id="site-attendance-heading" variant="h6">Site Attendance</Typography>
+          <Typography variant="body2" color="text.secondary">
+            Each full-day or half-day record counts as one entry.
+          </Typography>
+        </Box>
+        <TextField label="Month" type="month" size="small" value={month}
+          onChange={(event) => setMonth(event.target.value)}
+          slotProps={{ inputLabel: { shrink: true } }} />
+      </Stack>
+      {validMonth && isPending && <Skeleton variant="rounded" height={120} />}
+      {validMonth && isError && (
+        <Alert severity="error" action={<Button color="inherit" onClick={() => refetch()}>Retry</Button>}>
+          Could not load site attendance.
+        </Alert>
+      )}
+      {validMonth && data && (
+        <TableContainer component={Card}>
+          <Table size="small" aria-label="Monthly site attendance">
+            <TableHead>
+              <TableRow>
+                <TableCell>Site</TableCell>
+                <TableCell align="right">Attendance Entries</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {data.length === 0 ? (
+                <TableRow><TableCell colSpan={2} align="center">No sites yet</TableCell></TableRow>
+              ) : data.map((site) => (
+                <TableRow key={site.projectId}>
+                  <TableCell component="th" scope="row">{site.projectName}</TableCell>
+                  <TableCell align="right">{site.attendanceCount}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
+    </Box>
+  );
+}
 
 export default function ReportsPage() {
   const { data: profitability, isLoading: loadingProfit } = useQuery({
@@ -21,8 +84,10 @@ export default function ReportsPage() {
     <Box>
       <Typography variant="h4" gutterBottom>Reports</Typography>
       <Typography color="text.secondary" mb={4}>
-        Project profitability and pending labour payments across all sites.
+        Site attendance, project profitability and pending labour payments.
       </Typography>
+
+      <SiteAttendanceReport />
 
       <Typography variant="h6" gutterBottom>Project Profitability</Typography>
       {loadingProfit ? (

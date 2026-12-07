@@ -89,6 +89,48 @@ class ContractorWorkflowTest {
     }
 
     @Test
+    void siteAttendanceCountsWorkedEntriesBySiteAndMonthForTheOwner() throws Exception {
+        long firstSite = project;
+        long status = send(get("/api/project-statuses"), null).get(0).get("id").asLong();
+        long secondSite = send(post("/api/projects"), Map.of("name", "Annex", "statusId", status)).get("id").asLong();
+        long unusedSite = send(post("/api/projects"), Map.of("name", "Empty site", "statusId", status)).get("id").asLong();
+        long helper = send(post("/api/labourers"), Map.of("name", "Helper", "wageRate", 700)).get("id").asLong();
+        long mestri = send(post("/api/labourers"), Map.of("name", "Mestri", "wageRate", 1200)).get("id").asLong();
+        String helperPath = "/api/labourers/" + helper;
+        String mestriPath = "/api/labourers/" + mestri;
+        LocalDate start = LocalDate.of(2025, 2, 1);
+        LocalDate end = LocalDate.of(2025, 2, 28);
+        mark(helperPath, start.minusDays(1), "FULL_DAY");
+        mark(helperPath, start, "HALF_DAY");
+        mark(mestriPath, start, "FULL_DAY");
+        mark(helperPath, end, "FULL_DAY");
+        mark(helperPath, end.plusDays(1), "FULL_DAY");
+        mark(helperPath, start.plusDays(1), "ABSENT");
+        mark(helperPath, start.plusDays(2), "PAID_DAY");
+        send(post(helperPath + "/attendance"), Map.of(
+                "projectId", secondSite, "attendanceDate", start.toString(), "attendanceType", "HALF_DAY"));
+
+        String ownerAuth = auth;
+        createProject();
+        long otherWorker = send(post("/api/labourers"), Map.of("name", "Other worker", "wageRate", 800)).get("id").asLong();
+        mark("/api/labourers/" + otherWorker, start, "FULL_DAY");
+        auth = ownerAuth;
+
+        String report = "/api/reports/site-attendance";
+        JsonNode rows = send(get(report).param("month", "2025-02"), null);
+        assertEquals(3, rows.size());
+        assertEquals(secondSite, rows.get(0).get("projectId").asLong());
+        assertEquals(1, rows.get(0).get("attendanceCount").asInt());
+        assertEquals(unusedSite, rows.get(1).get("projectId").asLong());
+        assertEquals(0, rows.get(1).get("attendanceCount").asInt());
+        assertEquals(firstSite, rows.get(2).get("projectId").asLong());
+        assertEquals(3, rows.get(2).get("attendanceCount").asInt());
+        assertEquals(1, send(get(report).param("month", "2025-03"), null).get(2).get("attendanceCount").asInt());
+        mvc.perform(get(report).param("month", "2025-13").header("Authorization", auth))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void uploadedDocumentReturnsItsOriginalBytesToOwner() throws Exception {
         byte[] bytes = {1, 2, 3};
         var file = new MockMultipartFile("file", "plan.pdf", "application/pdf", bytes);
